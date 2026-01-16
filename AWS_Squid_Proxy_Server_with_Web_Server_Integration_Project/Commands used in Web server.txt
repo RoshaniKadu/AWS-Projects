@@ -1,0 +1,9 @@
+ 1  sudo vi roshani-key.pem
+ 2  sudo chmod 400 roshani-key.pem
+ 3  sudo ssh -i "roshani-key.pem" ec2-user@ec2-13-204-143-254.ap-south-1.compute.amazonaws.com
+ 4  sudo yum update -y
+ 5  sudo yum install httpd -y
+ 6  sudo systemctl start httpd
+ 7  sudo systemctl enable httpd
+ 8  sudo systemctl status httpd
+ 9  sudo vi /var/www/html/index.html

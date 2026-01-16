@@ -1,0 +1,108 @@
+#
+# Recommended minimum configuration:
+#
+
+# Example rule allowing access from your local networks.
+# Adapt to list your (internal) IP networks from where browsing should be allowed
+acl localnet src 0.0.0.1-0.255.255.255  # RFC 1122 "this" network (LAN)
+acl localnet src 10.0.0.0/8             # RFC 1918 local private network (LAN)
+acl localnet src 100.64.0.0/10          # RFC 6598 shared address space (CGN)
+acl localnet src 169.254.0.0/16         # RFC 3927 link-local (directly plugged) machines
+acl localnet src 172.16.0.0/12          # RFC 1918 local private network (LAN)
+acl localnet src 192.168.0.0/16         # RFC 1918 local private network (LAN)
+acl localnet src fc00::/7               # RFC 4193 local private network range
+acl localnet src fe80::/10              # RFC 4291 link-local (directly plugged) machines
+
+# Define the SSL ports to allow secure connections (HTTPS)
+acl SSL_ports port 443
+
+# Define safe ports for common protocols
+acl Safe_ports port 80          # HTTP
+acl Safe_ports port 21          # FTP
+acl Safe_ports port 443         # HTTPS
+acl Safe_ports port 70          # Gopher (an old internet protocol)
+acl Safe_ports port 210         # WAIS (Wide Area Information Server)
+acl Safe_ports port 1025-65535  # Unregistered ports (used by various services)
+acl Safe_ports port 280         # HTTP management (common in embedded devices)
+acl Safe_ports port 488         # GSS-HTTP (for certain security protocols)
+acl Safe_ports port 591         # Filemaker (used for FileMaker's web services)
+acl Safe_ports port 777         # Multilingual HTTP
+
+#
+# Recommended minimum Access Permission configuration:
+#
+
+# Deny requests to ports that are not listed as safe
+http_access deny !Safe_ports
+
+# Deny CONNECT requests to non-SSL ports (prevents proxying to non-secure services)
+http_access deny CONNECT !SSL_ports
+
+# Only allow cache manager access from localhost (for management purposes)
+http_access allow localhost manager
+http_access deny manager  # Deny access from non-local sources to the manager
+
+# Allow access from localhost (the machine Squid is running on)
+http_access allow localhost
+
+# These two deny rules below are unnecessary in the default configuration, 
+# but can be useful if you later allow external requests to protect local services.
+# Deny access to web applications assuming they can only be accessed locally
+http_access deny to_localhost
+
+# Deny access to link-local addresses (used for devices directly connected)
+http_access deny to_linklocal
+
+#
+# INSERT YOUR OWN RULE(S) HERE TO ALLOW ACCESS FROM YOUR CLIENTS
+#
+# Example rule to allow access from your local network (uncomment if needed)
+# http_access allow localnet
+
+# This line denies all other access (i.e., blocks external traffic not explicitly allowed)
+#http_access deny all
+
+# Squid listens to port 3128 for incoming requests by default
+http_port 3128
+
+# Uncomment the following line to enable caching on disk (optional, adjust size as needed)
+# cache_dir ufs /var/spool/squid 100 16 256
+
+# Set the directory where Squid will leave core dumps (useful for debugging)
+coredump_dir /var/spool/squid
+
+#
+# Add any of your own refresh_pattern entries above these.
+#
+# This sets the refresh patterns for different types of content to control caching behavior
+refresh_pattern ^ftp:           1440    20%     10080  # FTP: cache for 1 day, with up to 20% deviation
+refresh_pattern -i (/cgi-bin/|\?) 0     0%      0     # Disable caching for dynamic content like CGI scripts
+refresh_pattern .               0       20%     4320  # Default: cache everything for up to 3 days, with a 20% deviation
+
+# Define access control list for specific source IP (in this case, all IPs are allowed)
+acl mypc src 0.0.0.0/0  # Matches all IP addresses (not recommended for production without restrictions)
+
+# Define the SSL ports ACL again (not necessary as it's defined earlier)
+acl SSL_ports port 443
+
+# Define safe ports again (also redundant, as it's defined earlier)
+acl Safe_ports port 80
+acl Safe_ports port 443
+
+# Use the /etc/hosts file for resolving domain names (helps with local resolution)
+hosts_file /etc/hosts
+
+# Configure DNS resolution order (IPv4 first, if available)
+dns_v4_first on
+
+# Define an ACL for a specific domain (e.g., allow access to a website)
+acl roshani dstdomain www.roshanikadu.com
+
+# Set up a cache peer (another Squid proxy or a web server) to fetch content from
+cache_peer 13.204.143.254 parent 80 0 no-query originserver name=roshani_peer
+
+# Define access control for the peer (allow requests from 'roshani' domain)
+cache_peer_access roshani_peer allow roshani
+
+# Ensure that direct requests (bypassing the cache peer) are not allowed for 'roshani' domain
+never_direct allow roshani
